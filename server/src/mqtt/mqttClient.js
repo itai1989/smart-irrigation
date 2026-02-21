@@ -28,9 +28,10 @@ function connect() {
   const brokerUrl = `mqtt://${process.env.MQTT_HOST || 'localhost'}:${process.env.MQTT_PORT || 1883}`;
 
   const options = {
-    clientId:  'smart-irrigation-server',
+    clientId:  `smart-irrigation-server-${Math.random().toString(16).slice(2, 8)}`,
     clean:     true,
-    reconnectPeriod: 3000,
+    reconnectPeriod: 5000,
+    connectTimeout: 10000,
   };
 
   if (process.env.MQTT_USERNAME) {

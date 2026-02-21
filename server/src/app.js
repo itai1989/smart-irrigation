@@ -35,7 +35,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // ── Catch-all: serve frontend for any unknown route ───────────────────────────
-app.get('*', (req, res) => {
+app.get('*path', (req, res) => {
   res.sendFile(path.join(__dirname, '../../client', 'index.html'));
 });
 
