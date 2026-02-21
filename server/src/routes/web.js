@@ -25,6 +25,10 @@ const scheduleModel = require('../models/schedule');
 const mqtt          = require('../mqtt/mqttClient');
 const db            = require('../db');
 
+// Track active manual pump session
+let manualSession   = null;
+let manualStartTime = null;
+
 // GET /api/web/status
 router.get('/status', async (req, res) => {
   try {
@@ -84,7 +88,27 @@ router.post('/pump', async (req, res) => {
     }
 
     const sent = mqtt.publishPumpCommand(action);
-    res.json({ message: `Pump command sent: ${action}`, mqtt_sent: sent });
+
+    // Update DB state and create irrigation log directly (don't wait for ESP confirmation)
+    if (action === 'on') {
+      await stateModel.updateState({ pump_active: true });
+      if (!manualSession) {
+        manualSession   = await irrigLog.startSession('manual', 'user');
+        manualStartTime = Date.now();
+      }
+    } else {
+      await stateModel.updateState({ pump_active: false });
+      if (manualSession) {
+        const durationSec = Math.round((Date.now() - manualStartTime) / 1000);
+        const flowRate    = parseFloat(process.env.PUMP_FLOW_RATE || 2.5);
+        const waterLiters = parseFloat(((durationSec / 60) * flowRate).toFixed(2));
+        await irrigLog.endSession(manualSession, waterLiters);
+        manualSession   = null;
+        manualStartTime = null;
+      }
+    }
+
+    res.json({ message: `Pump command sent: ${action}`, mqtt_sent: sent, pump_active: action === 'on' });
   } catch (err) {
     res.status(500).json({ error: 'Internal server error' });
   }
