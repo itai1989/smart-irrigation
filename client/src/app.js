@@ -6,10 +6,10 @@
 const API = '/api/web';
 
 // ── State ─────────────────────────────────────────────────────
-let currentMode    = 'manual';
-let pumpActive     = false;
-let pollInterval   = null;
-let userInteracted = false; // true while user is actively changing mode
+let currentMode  = 'manual';
+let pumpActive   = false;
+let pollInterval = null;
+let modeChanging = false; // prevent poll from overriding mode during save
 
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,15 +19,17 @@ document.addEventListener('DOMContentLoaded', () => {
   initPumpControls();
   initSchedules();
   fetchAll();
-  pollInterval = setInterval(fetchStatus, 8000);
+  pollInterval = setInterval(() => {
+    fetchStatus();
+    fetchLogs();
+    fetchWater();
+  }, 8000);
 });
 
 // ── Clock ─────────────────────────────────────────────────────
 function initClock() {
   const el = document.getElementById('clock');
-  function tick() {
-    el.textContent = new Date().toLocaleTimeString('he-IL');
-  }
+  function tick() { el.textContent = new Date().toLocaleTimeString('he-IL'); }
   tick();
   setInterval(tick, 1000);
 }
@@ -44,16 +46,21 @@ function initTabs() {
   });
 }
 
-// ── Mode selector ─────────────────────────────────────────────
+// ── Mode selector – auto-save on change ───────────────────────
 function initModeSelector() {
-  // Show/hide panels immediately when user changes the dropdown
-  document.getElementById('mode-select').addEventListener('change', (e) => {
-    updateModeUI(e.target.value);
-  });
+  const select    = document.getElementById('mode-select');
+  const saving    = document.getElementById('mode-saving');
+  const indicator = document.getElementById('mode-indicator');
 
-  document.getElementById('mode-btn').addEventListener('click', async () => {
-    const mode = document.getElementById('mode-select').value;
-    userInteracted = true;
+  // Show/hide panels immediately when dropdown changes
+  select.addEventListener('change', async (e) => {
+    const mode = e.target.value;
+    updateModeUI(mode);
+
+    // Auto-save to server
+    modeChanging = true;
+    saving.style.display = 'inline';
+    indicator.textContent = '';
     try {
       const res  = await fetch(`${API}/mode`, {
         method: 'POST',
@@ -63,7 +70,7 @@ function initModeSelector() {
       const data = await res.json();
       if (res.ok) {
         currentMode = mode;
-        updateModeUI(mode);
+        indicator.textContent = `✓ ${modeLabel(mode)} פעיל`;
         showToast(`מצב עודכן: ${modeLabel(mode)}`, 'success');
       } else {
         showToast(data.error || 'שגיאה', 'error');
@@ -71,7 +78,8 @@ function initModeSelector() {
     } catch {
       showToast('שגיאת רשת', 'error');
     } finally {
-      userInteracted = false;
+      saving.style.display = 'none';
+      modeChanging = false;
     }
   });
 }
@@ -80,13 +88,13 @@ function updateModeUI(mode) {
   document.getElementById('mode-select').value = mode;
   const manualControls = document.getElementById('manual-controls');
   const schedulesPanel = document.getElementById('schedules-panel');
-  manualControls.style.display = mode === 'manual' ? 'flex' : 'none';
+  manualControls.style.display = mode === 'manual'    ? 'flex'  : 'none';
   schedulesPanel.style.display = mode === 'scheduled' ? 'block' : 'none';
 }
 
 // ── Pump controls ─────────────────────────────────────────────
 function initPumpControls() {
-  document.getElementById('pump-on-btn').addEventListener('click', () => sendPumpCommand('on', false));
+  document.getElementById('pump-on-btn').addEventListener('click',  () => sendPumpCommand('on',  false));
   document.getElementById('pump-off-btn').addEventListener('click', () => sendPumpCommand('off', false));
   document.getElementById('force-on-btn').addEventListener('click', () => {
     closeModal();
@@ -111,7 +119,7 @@ async function sendPumpCommand(action, force) {
     }
 
     if (res.ok) {
-      // Update pump UI immediately from response – don't wait for next poll
+      // Update pump card immediately
       const isOn = action === 'on';
       pumpActive = isOn;
       const pumpCard   = document.getElementById('pump-card');
@@ -120,6 +128,9 @@ async function sendPumpCommand(action, force) {
       pumpStatus.textContent = isOn ? 'פועלת' : 'כבויה';
 
       showToast(`משאבה ${isOn ? 'הופעלה ✅' : 'כובתה ⛔'}`, 'success');
+
+      // Refresh logs after a short delay so the log entry is written
+      setTimeout(() => { fetchLogs(); fetchWater(); }, 1500);
     } else {
       showToast(data.error || 'שגיאה', 'error');
     }
@@ -138,9 +149,13 @@ function initSchedules() {
 }
 
 async function addSchedule() {
-  const time     = document.getElementById('sched-time').value;
-  const duration = document.getElementById('sched-duration').value;
-  const days     = document.getElementById('sched-days').value;
+  const timeEl     = document.getElementById('sched-time');
+  const durationEl = document.getElementById('sched-duration');
+  const daysEl     = document.getElementById('sched-days');
+
+  const time     = timeEl.value;
+  const duration = durationEl.value;
+  const days     = daysEl.value;
 
   if (!time) { showToast('יש לבחור שעה', 'error'); return; }
 
@@ -151,7 +166,11 @@ async function addSchedule() {
       body: JSON.stringify({ time_of_day: time, duration_min: parseInt(duration), days_of_week: days }),
     });
     if (res.ok) {
-      showToast('לוח זמנים נוסף', 'success');
+      showToast('לוח זמנים נוסף ✅', 'success');
+      // Clear form
+      timeEl.value     = '';
+      durationEl.value = '10';
+      daysEl.value     = '1,2,3,4,5,6,7';
       fetchSchedules();
     }
   } catch {
@@ -192,12 +211,16 @@ async function fetchStatus() {
     const res  = await fetch(`${API}/status`);
     const data = await res.json();
 
-    pumpActive  = data.pump_active;
+    pumpActive = data.pump_active;
 
-    // Only sync mode from server if user is not actively changing it
-    if (!userInteracted) {
+    // Only sync mode from server if not currently saving a mode change
+    if (!modeChanging) {
       currentMode = data.current_mode;
       updateModeUI(currentMode);
+
+      // Update mode indicator
+      const indicator = document.getElementById('mode-indicator');
+      if (indicator) indicator.textContent = `✓ ${modeLabel(currentMode)} פעיל`;
     }
 
     // Pump card
@@ -229,14 +252,20 @@ async function fetchLogs() {
     const res  = await fetch(`${API}/logs?limit=50`);
     const rows = await res.json();
     const tbody = document.getElementById('logs-body');
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px">אין רשומות עדיין</td></tr>';
+      return;
+    }
+
     tbody.innerHTML = rows.map((r, i) => `
       <tr>
         <td>${rows.length - i}</td>
         <td>${modeLabel(r.mode)}</td>
         <td>${formatDate(r.started_at)}</td>
-        <td>${r.ended_at ? formatDate(r.ended_at) : '–'}</td>
+        <td>${r.ended_at ? formatDate(r.ended_at) : '<span style="color:var(--success)">פעיל</span>'}</td>
         <td>${r.duration_sec != null ? formatDuration(r.duration_sec) : '–'}</td>
-        <td>${r.water_liters?.toFixed(2) ?? '–'}</td>
+        <td>${r.water_liters != null ? r.water_liters.toFixed(2) + ' ל\'' : '–'}</td>
         <td>${r.triggered_by === 'user' ? '👤 משתמש' : '🤖 מערכת'}</td>
       </tr>
     `).join('');
@@ -248,6 +277,12 @@ async function fetchWater() {
     const res  = await fetch(`${API}/water`);
     const rows = await res.json();
     const tbody = document.getElementById('water-body');
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:20px">אין נתונים עדיין</td></tr>';
+      return;
+    }
+
     tbody.innerHTML = rows.map(r => `
       <tr>
         <td>${r.date}</td>
@@ -263,6 +298,12 @@ async function fetchSchedules() {
     const res  = await fetch(`${API}/schedules`);
     const rows = await res.json();
     const tbody = document.getElementById('schedules-body');
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">אין לוחות זמנים</td></tr>';
+      return;
+    }
+
     tbody.innerHTML = rows.map(r => `
       <tr>
         <td>${r.time_of_day?.slice(0,5)}</td>
@@ -294,7 +335,8 @@ function formatDate(iso) {
 }
 
 function formatDuration(sec) {
-  if (!sec) return '0 שנ\'';
+  if (!sec && sec !== 0) return '–';
+  if (sec === 0) return '0 שנ\'';
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
@@ -304,7 +346,8 @@ function formatDuration(sec) {
 }
 
 function formatDays(str) {
-  const map = { 1:'ב', 2:'ג', 3:'ד', 4:'ה', 5:'ו', 6:'ש', 7:'א' };
+  if (!str) return '–';
+  const map = { 1:'ב\'', 2:'ג\'', 3:'ד\'', 4:'ה\'', 5:'ו\'', 6:'ש\'', 7:'א\'' };
   return str.split(',').map(d => map[d.trim()] || d).join(' ');
 }
 
@@ -323,6 +366,7 @@ function showToast(message, type = 'success') {
     border: 1px solid ${type === 'success' ? '#4ade80' : '#f87171'};
     padding: 12px 24px; border-radius: 8px; font-weight: 600;
     z-index: 999; font-size: .9rem; direction: rtl;
+    animation: fadeIn .2s ease;
   `;
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 3000);

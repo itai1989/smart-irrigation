@@ -35,11 +35,12 @@ router.get('/status', async (req, res) => {
     const state  = await stateModel.getState();
     const sensor = await sensorModel.getLatest();
     res.json({
-      mode:          state.current_mode,
-      pump_active:   !!state.pump_active,
+      current_mode:   state.current_mode,
+      mode:           state.current_mode,
+      pump_active:    !!state.pump_active,
       mqtt_connected: mqtt.isConnected(),
-      latest_sensor: sensor || null,
-      updated_at:    state.updated_at,
+      latest_sensor:  sensor || null,
+      updated_at:     state.updated_at,
     });
   } catch (err) {
     res.status(500).json({ error: 'Internal server error' });

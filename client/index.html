@@ -76,13 +76,16 @@
         <!-- Mode selector -->
         <div class="control-group">
           <label for="mode-select">מצב פעולה</label>
-          <select id="mode-select">
-            <option value="manual">ידני</option>
-            <option value="weather">מזג אוויר</option>
-            <option value="soil_moisture">לחות אדמה</option>
-            <option value="scheduled">מתוזמן</option>
-          </select>
-          <button id="mode-btn" class="btn btn-primary">עדכן מצב</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="mode-select" style="flex:1">
+              <option value="manual">ידני</option>
+              <option value="weather">מזג אוויר</option>
+              <option value="soil_moisture">לחות אדמה</option>
+              <option value="scheduled">מתוזמן</option>
+            </select>
+            <span id="mode-saving" style="font-size:.8rem;color:var(--text-muted);display:none">שומר...</span>
+          </div>
+          <div id="mode-indicator" style="font-size:.8rem;color:var(--success);margin-top:2px;"></div>
         </div>
 
         <!-- Pump manual control -->
