@@ -15,7 +15,7 @@ async function startSession(mode, triggeredBy = 'system') {
 }
 
 async function endSession(id, waterLiters) {
-  await db.query(
+  const [rows] = await db.query(
     `UPDATE irrigation_log
      SET ended_at = NOW(),
          duration_sec = TIMESTAMPDIFF(SECOND, started_at, NOW()),
@@ -23,16 +23,21 @@ async function endSession(id, waterLiters) {
      WHERE id = ?`,
     [waterLiters, id]
   );
-  await updateDailyConsumption(waterLiters);
+
+  // Fetch actual duration_sec from DB for accurate daily consumption
+  const [log] = await db.query('SELECT duration_sec FROM irrigation_log WHERE id = ?', [id]);
+  const durationSec = log[0]?.duration_sec || 0;
+  await updateDailyConsumption(waterLiters, durationSec);
 }
 
-async function updateDailyConsumption(liters) {
+async function updateDailyConsumption(liters, durationSec = 0) {
   await db.query(
     `INSERT INTO water_consumption (date, total_liters, total_duration_sec)
-     VALUES (CURDATE(), ?, 0)
+     VALUES (CURDATE(), ?, ?)
      ON DUPLICATE KEY UPDATE
-       total_liters = total_liters + VALUES(total_liters)`,
-    [liters]
+       total_liters       = total_liters       + VALUES(total_liters),
+       total_duration_sec = total_duration_sec + VALUES(total_duration_sec)`,
+    [liters, durationSec]
   );
 }
 

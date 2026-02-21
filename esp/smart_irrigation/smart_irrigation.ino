@@ -203,6 +203,12 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
 
   if (topicStr == TOPIC_CONFIG) {
     Serial.println("[Config] Received config from server");
+    // If server requests a sensor sample, send immediately
+    if (doc.containsKey("request") && String(doc["request"].as<String>()) == "sensor_sample") {
+      Serial.println("[Config] Sensor sample requested – sending now");
+      readAndSendSensors();
+      lastSensorSend = millis(); // reset timer
+    }
   }
 }
 
