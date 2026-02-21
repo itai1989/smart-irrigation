@@ -25,3 +25,7 @@ client/build/
 esp/**/*.hex
 esp/**/*.elf
 esp/**/*.bin
+
+# Local dev scripts
+start-mysql.bat
+*.bat
