@@ -129,8 +129,15 @@ async function sendPumpCommand(action, force) {
 
       showToast(`משאבה ${isOn ? 'הופעלה ✅' : 'כובתה ⛔'}`, 'success');
 
-      // Refresh logs after a short delay so the log entry is written
-      setTimeout(() => { fetchLogs(); fetchWater(); }, 1500);
+      // When turning OFF – server already awaited endSession before responding,
+      // so DB is updated. Fetch logs immediately.
+      // When turning ON  – log entry just opened, small delay is fine.
+      if (!isOn) {
+        fetchLogs();
+        fetchWater();
+      } else {
+        setTimeout(() => { fetchLogs(); }, 500);
+      }
     } else {
       showToast(data.error || 'שגיאה', 'error');
     }

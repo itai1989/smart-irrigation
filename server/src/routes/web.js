@@ -106,6 +106,16 @@ router.post('/pump', async (req, res) => {
         await irrigLog.endSession(manualSession, waterLiters);
         manualSession   = null;
         manualStartTime = null;
+      } else {
+        // Close any open log that has no ended_at (e.g. started by auto-mode)
+        await db.query(
+          `UPDATE irrigation_log
+           SET ended_at     = NOW(),
+               duration_sec = TIMESTAMPDIFF(SECOND, started_at, NOW()),
+               water_liters = ROUND(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 60 * ?, 2)
+           WHERE ended_at IS NULL`,
+          [parseFloat(process.env.PUMP_FLOW_RATE || 2.5)]
+        );
       }
     }
 
