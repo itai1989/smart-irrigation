@@ -119,12 +119,14 @@
         <input type="text"   id="sched-days"     placeholder="ימים (1-7, מופרדים בפסיק)" value="1,2,3,4,5,6,7" />
         <button id="add-schedule-btn" class="btn btn-primary">הוסף</button>
       </div>
-      <table id="schedules-table">
-        <thead>
-          <tr><th>שעה</th><th>ימים</th><th>משך</th><th>פעיל</th><th>פעולות</th></tr>
-        </thead>
-        <tbody id="schedules-body"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="schedules-table">
+          <thead>
+            <tr><th>שעה</th><th>ימים</th><th>משך</th><th>פעיל</th><th>פעולות</th></tr>
+          </thead>
+          <tbody id="schedules-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Tabs: Logs / Water -->
@@ -136,22 +138,26 @@
 
       <!-- Irrigation log -->
       <div id="logs-tab" class="tab-content active">
-        <table id="logs-table">
-          <thead>
-            <tr><th>#</th><th>מצב</th><th>התחלה</th><th>סיום</th><th>משך</th><th>מים (ל')</th><th>הפעלה</th></tr>
-          </thead>
-          <tbody id="logs-body"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table id="logs-table">
+            <thead>
+              <tr><th>#</th><th>מצב</th><th>התחלה</th><th>סיום</th><th>משך</th><th>מים (ל')</th><th>הפעלה</th></tr>
+            </thead>
+            <tbody id="logs-body"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Water consumption -->
       <div id="water-tab" class="tab-content">
-        <table id="water-table">
-          <thead>
-            <tr><th>תאריך</th><th>סה"כ ליטרים</th><th>סה"כ זמן</th></tr>
-          </thead>
-          <tbody id="water-body"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table id="water-table">
+            <thead>
+              <tr><th>תאריך</th><th>סה"כ ליטרים</th><th>סה"כ זמן</th></tr>
+            </thead>
+            <tbody id="water-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
