@@ -111,8 +111,15 @@ async function sendPumpCommand(action, force) {
     }
 
     if (res.ok) {
-      showToast(`פקודת משאבה נשלחה: ${action === 'on' ? 'הפעלה' : 'כיבוי'}`, 'success');
-      await fetchStatus();
+      // Update pump UI immediately from response – don't wait for next poll
+      const isOn = action === 'on';
+      pumpActive = isOn;
+      const pumpCard   = document.getElementById('pump-card');
+      const pumpStatus = document.getElementById('pump-status');
+      pumpCard.className     = `card card-pump pump-${isOn ? 'on' : 'off'}`;
+      pumpStatus.textContent = isOn ? 'פועלת' : 'כבויה';
+
+      showToast(`משאבה ${isOn ? 'הופעלה ✅' : 'כובתה ⛔'}`, 'success');
     } else {
       showToast(data.error || 'שגיאה', 'error');
     }
