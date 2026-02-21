@@ -6,9 +6,10 @@
 const API = '/api/web';
 
 // ── State ─────────────────────────────────────────────────────
-let currentMode  = 'manual';
-let pumpActive   = false;
-let pollInterval = null;
+let currentMode    = 'manual';
+let pumpActive     = false;
+let pollInterval   = null;
+let userInteracted = false; // true while user is actively changing mode
 
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -18,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPumpControls();
   initSchedules();
   fetchAll();
-  pollInterval = setInterval(fetchStatus, 5000);
+  pollInterval = setInterval(fetchStatus, 8000);
 });
 
 // ── Clock ─────────────────────────────────────────────────────
@@ -45,8 +46,14 @@ function initTabs() {
 
 // ── Mode selector ─────────────────────────────────────────────
 function initModeSelector() {
+  // Show/hide panels immediately when user changes the dropdown
+  document.getElementById('mode-select').addEventListener('change', (e) => {
+    updateModeUI(e.target.value);
+  });
+
   document.getElementById('mode-btn').addEventListener('click', async () => {
     const mode = document.getElementById('mode-select').value;
+    userInteracted = true;
     try {
       const res  = await fetch(`${API}/mode`, {
         method: 'POST',
@@ -63,6 +70,8 @@ function initModeSelector() {
       }
     } catch {
       showToast('שגיאת רשת', 'error');
+    } finally {
+      userInteracted = false;
     }
   });
 }
@@ -177,21 +186,23 @@ async function fetchStatus() {
     const data = await res.json();
 
     pumpActive  = data.pump_active;
-    currentMode = data.current_mode;
+
+    // Only sync mode from server if user is not actively changing it
+    if (!userInteracted) {
+      currentMode = data.current_mode;
+      updateModeUI(currentMode);
+    }
 
     // Pump card
     const pumpCard   = document.getElementById('pump-card');
     const pumpStatus = document.getElementById('pump-status');
-    pumpCard.className   = `card card-pump pump-${pumpActive ? 'on' : 'off'}`;
+    pumpCard.className     = `card card-pump pump-${pumpActive ? 'on' : 'off'}`;
     pumpStatus.textContent = pumpActive ? 'פועלת' : 'כבויה';
 
     // MQTT badge
     const mqttBadge = document.getElementById('mqtt-badge');
-    mqttBadge.textContent  = data.mqtt_connected ? 'MQTT מחובר' : 'MQTT מנותק';
-    mqttBadge.className    = `badge badge-${data.mqtt_connected ? 'on' : 'off'}`;
-
-    // Mode
-    updateModeUI(currentMode);
+    mqttBadge.textContent = data.mqtt_connected ? 'MQTT מחובר' : 'MQTT מנותק';
+    mqttBadge.className   = `badge badge-${data.mqtt_connected ? 'on' : 'off'}`;
 
     // Sensors
     if (data.latest_sensor) {
