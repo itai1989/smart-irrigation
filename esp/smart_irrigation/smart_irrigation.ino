@@ -42,6 +42,7 @@
 #endif
 
 #include <PubSubClient.h>
+#include "config.h"   // WiFi credentials & server IP – not committed to Git
 
 // ── Pin definitions ───────────────────────────────────────────
 #define DHT_PIN         4       // D4 – DHT22 data
@@ -50,15 +51,13 @@
 #define LIGHT_PIN       35      // Analog – LDR (ESP32 GPIO35)
 #define PUMP_RELAY_PIN  5       // D5 – relay IN
 
-// ── WiFi credentials ──────────────────────────────────────────
-const char* WIFI_SSID     = "YOUR_WIFI_SSID";
-const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-
-// ── Server & MQTT ─────────────────────────────────────────────
-const char* SERVER_URL    = "http://192.168.1.100:3000";  // update to your server IP
-const char* MQTT_SERVER   = "192.168.1.100";              // update to your broker IP
-const int   MQTT_PORT     = 1883;
-const char* MQTT_CLIENT   = "esp-irrigation-01";
+// ── WiFi & server (defined in config.h) ───────────────────────
+const char* WIFI_SSID_STR     = WIFI_SSID;
+const char* WIFI_PASSWORD_STR = WIFI_PASSWORD;
+const char* SERVER_URL_STR    = SERVER_URL;
+const char* MQTT_SERVER_STR   = MQTT_SERVER;
+const int   MQTT_PORT_VAL     = MQTT_PORT;
+const char* MQTT_CLIENT       = "esp-irrigation-01";
 
 // ── MQTT Topics ───────────────────────────────────────────────
 const char* TOPIC_SENSORS       = "irrigation/sensors";
@@ -94,7 +93,7 @@ void setup() {
   dht.begin();
   connectWiFi();
 
-  mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
+  mqttClient.setServer(MQTT_SERVER_STR, MQTT_PORT_VAL);
   mqttClient.setCallback(onMqttMessage);
   mqttClient.setBufferSize(512);
 
@@ -123,8 +122,8 @@ void loop() {
 // ═════════════════════════════════════════════════════════════
 void connectWiFi() {
   Serial.print("[WiFi] Connecting to ");
-  Serial.println(WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.println(WIFI_SSID_STR);
+  WiFi.begin(WIFI_SSID_STR, WIFI_PASSWORD_STR);
 
   int attempts = 0;
   while (WiFi.status() != WL_CONNECTED && attempts < 30) {
@@ -270,7 +269,7 @@ void sendSensorsHTTP(float temp, float hum, float soil, int light) {
   if (WiFi.status() != WL_CONNECTED) return;
 
   HTTPClient http;
-  String url = String(SERVER_URL) + "/api/esp/sensors";
+  String url = String(SERVER_URL_STR) + "/api/esp/sensors";
   http.begin(wifiClient, url);
   http.addHeader("Content-Type", "application/json");
 

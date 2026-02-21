@@ -26,6 +26,9 @@ esp/**/*.hex
 esp/**/*.elf
 esp/**/*.bin
 
+# ESP local config (contains WiFi credentials)
+esp/**/config.h
+
 # Local dev scripts
 start-mysql.bat
 *.bat
