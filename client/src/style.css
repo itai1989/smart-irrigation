@@ -1,0 +1,241 @@
+/*
+ * Smart Irrigation System – Dashboard Styles
+ * Author: Itay Turjeman | ID: 303130538
+ */
+
+/* ── Reset & base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f172a;
+  --surface:   #1e293b;
+  --surface2:  #273549;
+  --border:    #334155;
+  --primary:   #38bdf8;
+  --success:   #4ade80;
+  --danger:    #f87171;
+  --warning:   #fbbf24;
+  --text:      #e2e8f0;
+  --text-muted:#94a3b8;
+  --radius:    12px;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  direction: rtl;
+}
+
+/* ── Header ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { font-size: 1.5rem; }
+.logo-text  { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+.header-status { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: .9rem; }
+
+/* ── Badges ── */
+.badge { padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+.badge-on  { background: #14532d; color: var(--success); }
+.badge-off { background: #450a0a; color: var(--danger); }
+
+/* ── Main ── */
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── Cards row ── */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: var(--primary); }
+.card-icon  { font-size: 2rem; }
+.card-label { font-size: .75rem; color: var(--text-muted); margin-bottom: 4px; }
+.card-value { font-size: 1.4rem; font-weight: 700; }
+
+.card-pump.pump-on  { border-color: var(--success); background: #052e16; }
+.card-pump.pump-off { border-color: var(--border); }
+.pump-on  .card-value { color: var(--success); }
+.pump-off .card-value { color: var(--text-muted); }
+
+/* ── Panel ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.panel h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Controls ── */
+.control-row  { display: flex; flex-wrap: wrap; gap: 32px; }
+.control-group { display: flex; flex-direction: column; gap: 10px; }
+.control-group label { font-size: .85rem; color: var(--text-muted); }
+
+select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: .9rem;
+  cursor: pointer;
+}
+select:focus { outline: none; border-color: var(--primary); }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ── Buttons ── */
+.btn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+}
+.btn:hover   { opacity: .85; }
+.btn:active  { transform: scale(.97); }
+.btn-primary   { background: var(--primary);  color: #0f172a; }
+.btn-success   { background: var(--success);  color: #0f172a; }
+.btn-danger    { background: var(--danger);   color: #0f172a; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+/* ── Schedules form ── */
+.schedule-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.schedule-form input {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: .9rem;
+  flex: 1;
+  min-width: 120px;
+}
+.schedule-form input:focus { outline: none; border-color: var(--primary); }
+
+/* ── Tables ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+th {
+  text-align: right;
+  padding: 10px 12px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+.tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+  transition: background .15s, color .15s;
+}
+.tab-btn:hover  { background: var(--surface2); color: var(--text); }
+.tab-btn.active { background: var(--primary); color: #0f172a; }
+.tab-content    { display: none; }
+.tab-content.active { display: block; }
+
+/* ── Modal ── */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.modal.hidden { display: none; }
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+  padding: 32px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+}
+.modal-icon { font-size: 3rem; margin-bottom: 12px; }
+.modal-box h3 { color: var(--warning); margin-bottom: 12px; }
+.modal-box p  { color: var(--text-muted); margin-bottom: 24px; line-height: 1.6; }
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-muted);
+  font-size: .8rem;
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .cards-row { grid-template-columns: repeat(2, 1fr); }
+  .control-row { flex-direction: column; }
+}
