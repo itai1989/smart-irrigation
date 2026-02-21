@@ -1,0 +1,25 @@
+{
+  "name": "smart-irrigation-server",
+  "version": "1.0.0",
+  "description": "Smart Irrigation System - Backend Server | Itay Turjeman 303130538",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["iot", "irrigation", "esp", "mqtt"],
+  "author": "Itay Turjeman",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "mqtt": "^5.15.0",
+    "mysql2": "^3.17.4",
+    "node-cron": "^4.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
