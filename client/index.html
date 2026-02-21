@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!--
+  Smart Irrigation System – Dashboard
+  Author: Itay Turjeman | ID: 303130538
+-->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מערכת השקיה חכמה</title>
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">💧</span>
+        <span class="logo-text">מערכת השקיה חכמה</span>
+      </div>
+      <div class="header-status">
+        <span id="mqtt-badge" class="badge badge-off">MQTT מנותק</span>
+        <span id="clock"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <main>
+
+    <!-- Status cards row -->
+    <section class="cards-row">
+      <div class="card card-pump" id="pump-card">
+        <div class="card-icon">⚡</div>
+        <div class="card-body">
+          <div class="card-label">מצב משאבה</div>
+          <div class="card-value" id="pump-status">כבויה</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌡️</div>
+        <div class="card-body">
+          <div class="card-label">טמפרטורה</div>
+          <div class="card-value" id="temp-val">--</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">💧</div>
+        <div class="card-body">
+          <div class="card-label">לחות אוויר</div>
+          <div class="card-value" id="hum-val">--</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌱</div>
+        <div class="card-body">
+          <div class="card-label">לחות אדמה</div>
+          <div class="card-value" id="soil-val">--</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">☀️</div>
+        <div class="card-body">
+          <div class="card-label">עוצמת אור</div>
+          <div class="card-value" id="light-val">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Control panel -->
+    <section class="panel">
+      <h2>בקרה</h2>
+      <div class="control-row">
+
+        <!-- Mode selector -->
+        <div class="control-group">
+          <label for="mode-select">מצב פעולה</label>
+          <select id="mode-select">
+            <option value="manual">ידני</option>
+            <option value="weather">מזג אוויר</option>
+            <option value="soil_moisture">לחות אדמה</option>
+            <option value="scheduled">מתוזמן</option>
+          </select>
+          <button id="mode-btn" class="btn btn-primary">עדכן מצב</button>
+        </div>
+
+        <!-- Pump manual control -->
+        <div class="control-group" id="manual-controls">
+          <label>שליטה ידנית במשאבה</label>
+          <div class="btn-row">
+            <button id="pump-on-btn"  class="btn btn-success">הפעל משאבה</button>
+            <button id="pump-off-btn" class="btn btn-danger">כבה משאבה</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Warning modal -->
+    <div id="sun-warning-modal" class="modal hidden">
+      <div class="modal-box">
+        <div class="modal-icon">☀️</div>
+        <h3>אזהרה – אור ישיר חזק</h3>
+        <p id="sun-warning-text">לא מומלץ להפעיל המשאבה כרגע. האם תרצה להפעיל בכל זאת?</p>
+        <div class="btn-row">
+          <button id="force-on-btn"   class="btn btn-danger">כן, הפעל בכל זאת</button>
+          <button id="cancel-pump-btn" class="btn btn-secondary">ביטול</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedules (Scheduled Mode) -->
+    <section class="panel" id="schedules-panel">
+      <h2>לוח זמנים</h2>
+      <div class="schedule-form">
+        <input type="time"   id="sched-time"     placeholder="שעה" />
+        <input type="number" id="sched-duration" placeholder="משך (דקות)" min="1" max="240" value="10" />
+        <input type="text"   id="sched-days"     placeholder="ימים (1-7, מופרדים בפסיק)" value="1,2,3,4,5,6,7" />
+        <button id="add-schedule-btn" class="btn btn-primary">הוסף</button>
+      </div>
+      <table id="schedules-table">
+        <thead>
+          <tr><th>שעה</th><th>ימים</th><th>משך</th><th>פעיל</th><th>פעולות</th></tr>
+        </thead>
+        <tbody id="schedules-body"></tbody>
+      </table>
+    </section>
+
+    <!-- Tabs: Logs / Water -->
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="logs-tab">לוג השקיות</button>
+        <button class="tab-btn"        data-tab="water-tab">צריכת מים</button>
+      </div>
+
+      <!-- Irrigation log -->
+      <div id="logs-tab" class="tab-content active">
+        <table id="logs-table">
+          <thead>
+            <tr><th>#</th><th>מצב</th><th>התחלה</th><th>סיום</th><th>משך</th><th>מים (ל')</th><th>הפעלה</th></tr>
+          </thead>
+          <tbody id="logs-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Water consumption -->
+      <div id="water-tab" class="tab-content">
+        <table id="water-table">
+          <thead>
+            <tr><th>תאריך</th><th>סה"כ ליטרים</th><th>סה"כ זמן</th></tr>
+          </thead>
+          <tbody id="water-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>מערכת השקיה חכמה &nbsp;|&nbsp; איתי תורג'מן &nbsp;|&nbsp; ת.ז. 303130538</p>
+  </footer>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
